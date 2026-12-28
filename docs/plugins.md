@@ -8,7 +8,7 @@ Built-in plugins ship with Mira. External plugins are installed by you into `~/.
 
 ## Install, update and remove
 
-In the desktop app, open **Settings → Plugins → Install plugin**. Choose an official optional plugin, or enter a GitHub address, a git URL or a local folder (starting with `/` or `~`). Update or uninstall a plugin from its detail page.
+In the desktop app, open **Settings → Plugins → Install plugin**. Choose an official optional plugin, or enter a GitHub address, a git URL or a local folder (starting with `/` or `~`). The plugin is enabled right after installing unless you turn off **Enable right after installing**. Update or uninstall a plugin from its detail page.
 
 From the command line:
 
