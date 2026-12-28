@@ -581,11 +581,10 @@ export class AppPluginHost {
       reportWorktree: (sessionId, worktreePath) =>
         this.sessionService.reportSessionWorktree(sessionId, worktreePath),
       abort: async (sessionId, options) => {
-        if (options) {
-          await this.sessionService.abort(sessionId, options);
-        } else {
-          await this.sessionService.abort(sessionId);
-        }
+        await this.sessionService.abort(sessionId, {
+          ...options,
+          interruptedBy: { kind: "plugin" },
+        });
       },
       // Plugins archive only to roll back sessions they just started; the delivery
       // gate protects user-initiated archiving, not that cleanup.
@@ -906,7 +905,15 @@ export class AppPluginHost {
             .tryGet<MiraConfigStore>("mira.config.store")
             ?.read().language,
         ),
-      sessions: this.sessions,
+      sessions: {
+        ...this.sessions,
+        abort: async (sessionId, options) => {
+          await this.sessionService.abort(sessionId, {
+            ...options,
+            interruptedBy: { kind: "plugin", id: pluginId },
+          });
+        },
+      },
       workspaces: this.workspaces,
       channels: this.channels,
       views: this.views,
