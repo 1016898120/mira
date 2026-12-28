@@ -2,7 +2,7 @@
 
 [English](plugins.md) | **简体中文**
 
-内置插件随 Mira 发布。外部插件由你安装到 `~/.mira/plugins/`，启用前不运行。可选插件在 [imhuso/mira-plugins](https://github.com/imhuso/mira-plugins)。
+内置插件随 Mira 发布。外部插件由你安装到 `~/.mira/plugins/`，只在启用时运行。可选插件在 [imhuso/mira-plugins](https://github.com/imhuso/mira-plugins)。
 
 **信任：** 外部插件在 Mira 内以你的用户权限运行，没有沙箱。请只安装你信任的插件。
 
