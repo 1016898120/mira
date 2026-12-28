@@ -89,6 +89,21 @@ describe("core.lock single-instance guard & daemon CLI parity", () => {
     30_000,
   );
 
+  it.runIf(process.platform === "win32")(
+    "fails instead of reporting another Core when the lock file is not writable on Windows",
+    async () => {
+      const lockPath = path.join(makeTempDir(), "core.lock");
+      fs.writeFileSync(lockPath, "{}");
+      fs.chmodSync(lockPath, 0o444);
+      try {
+        await expect(firstOutput(spawnLockProcess(lockPath))).rejects.toThrow("exited early (1)");
+      } finally {
+        fs.chmodSync(lockPath, 0o666);
+      }
+    },
+    30_000,
+  );
+
   it("parses `mira daemon restart --when-idle` via CLI command metadata", () => {
     const parsed = parseCommandArgs(
       {

@@ -61,6 +61,8 @@ const FILE_SHARE_READ = 1;
 const CREATE_ALWAYS = 2;
 const FILE_ATTRIBUTE_NORMAL = 0x80;
 const INVALID_HANDLE_VALUE = -1n;
+const WINDOWS_LOCK_ATTEMPTS = 5;
+const WINDOWS_LOCK_RETRY_MS = 50;
 
 interface WindowsFileApi {
   CreateFileW(
@@ -126,18 +128,27 @@ function acquireWindowsLock(
   api: WindowsFileApi,
   lockPath: string,
 ): CoreInstanceLock | null {
-  const handle = api.CreateFileW(
-    Buffer.from(`${path.toNamespacedPath(lockPath)}\0`, "utf16le"),
-    GENERIC_WRITE,
-    FILE_SHARE_READ,
-    null,
-    CREATE_ALWAYS,
-    FILE_ATTRIBUTE_NORMAL,
-    null,
-  );
+  const open = () =>
+    api.CreateFileW(
+      Buffer.from(`${path.toNamespacedPath(lockPath)}\0`, "utf16le"),
+      GENERIC_WRITE,
+      FILE_SHARE_READ,
+      null,
+      CREATE_ALWAYS,
+      FILE_ATTRIBUTE_NORMAL,
+      null,
+    );
+  let handle = open();
+  let openError: unknown;
+  // A holder that is just exiting or a virus scanner blocks the file only for a moment.
+  for (let i = 1; handle === INVALID_HANDLE_VALUE && i < WINDOWS_LOCK_ATTEMPTS; i++) {
+    openError = windowsOpenError(lockPath);
+    Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, WINDOWS_LOCK_RETRY_MS);
+    handle = open();
+  }
   if (handle === INVALID_HANDLE_VALUE) {
-    if (!fs.existsSync(lockPath)) {
-      throw new Error(`Could not create Core lock file ${lockPath}`);
+    if (openError !== undefined) {
+      throw new Error(`Could not open Core lock file ${lockPath}`, { cause: openError });
     }
     return null;
   }
@@ -162,6 +173,20 @@ function acquireWindowsLock(
       }
     },
   };
+}
+
+/**
+ * Why the lock file cannot be opened, or `undefined` when another process has it open.
+ * `GetLastError` is no option: the runtime may change it between two FFI calls.
+ */
+function windowsOpenError(lockPath: string): unknown {
+  try {
+    // Succeeds next to an older Core, which shares write access.
+    fs.closeSync(fs.openSync(lockPath, "r+"));
+    return undefined;
+  } catch (err) {
+    return (err as NodeJS.ErrnoException).code === "EBUSY" ? undefined : err;
+  }
 }
 
 function lockPayload(): string {
